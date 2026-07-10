@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  first_name String
+  last_name  String
+  email      String   @unique
+  password   String
+  phone      String?
+  role       Role     @default(customer)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  orders     Order[] 
+
+  @@map("users")
+}
+
+model Category {
+  id            String    @id
+  name          String
+  icon          String?
+  product_count Int       @default(0)
+  products      Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id             Int       @id @default(autoincrement())
+  name           String
+  brand          String
+  slug           String    @unique
+  category_id    String?
+  price          Decimal   @db.Decimal(12, 2)
+  original_price Decimal?  @db.Decimal(12, 2)
+  badge          Badge?
+  image          String?
+  in_stock       Boolean   @default(true)
+  rating         Decimal?  @db.Decimal(2, 1)
+  review_count   Int       @default(0)
+  description    String?   @db.Text
+  created_at     DateTime  @default(now())
+  category       Category? @relation(fields: [category_id], references: [id])
+  order_items    OrderItem[]
+
+  @@map("products")
+}
+
+enum Role {
+  customer
+  admin
+}
+
+enum Badge {
+  New
+  Sale
+  Best_Seller @map("Best Seller")
+  Low_Stock   @map("Low Stock")
+}
+
+model Order {
+  id             Int          @id @default(autoincrement())
+  user_id        Int
+  status         OrderStatus  @default(pending)
+  total_price    Decimal      @db.Decimal(12, 2)
+  payment_method PaymentMethod
+  address        String
+  city           String
+  state          String
+  phone          String
+  created_at     DateTime     @default(now())
+  updated_at     DateTime     @updatedAt
+  user           User         @relation(fields: [user_id], references: [id])
+  items          OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id         Int     @id @default(autoincrement())
+  order_id   Int
+  product_id Int
+  quantity   Int
+  price      Decimal @db.Decimal(12, 2)
+  order      Order   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product    Product @relation(fields: [product_id], references: [id])
+
+  @@map("order_items")
+}
+
+enum OrderStatus {
+  pending
+  processing
+  shipped
+  delivered
+  cancelled
+}
+
+enum PaymentMethod {
+  card
+  transfer
+  cash_on_delivery
+}
